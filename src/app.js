@@ -1,8 +1,10 @@
 //server instance create
 const express = require ("express")
-const authRouter = require("./routes/auth.routes")
-const cookieParser = requuire("cookie-parser")
+const cookieParser = require("cookie-parser")
 
+//Route Require
+const authRouter = require("./routes/auth.routes")
+const accountRouter = require("./routes/account.routes")
 
 
 // server create
@@ -11,9 +13,11 @@ const app = express()
 
 //All middlwares 
 app.use(express.json())
+app.use(cookieParser())
 
 
-// all APi endPoints
-app.use("api/auth", authRouter)
+// all APi endPoints, Use route
+app.use("/api/auth", authRouter)
+app.use("/api/accounts", accountRouter)
 
 module.exports = app 
