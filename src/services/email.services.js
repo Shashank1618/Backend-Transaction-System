@@ -57,7 +57,7 @@ async function sendTransactionEmail(userEmail,name,amount, toAccount){
   const html = `<p> Hello ${name}, </p><p>Your transaction of $${amount} to account ${toAccount} was successful`; 
 
 
-  await sendMail(userEmail, subject, text, html);
+  await sendEmail(userEmail, subject, text, html);
 }
 
 
@@ -68,7 +68,7 @@ async function sendTransactionFailureEmail(userEmail,name,amount, toAccount){
   const html = `<p> Hello ${name}, </p><p>We regret to inform you that your transaction of $${amount} to account ${toAccount} was failed`; 
 
 
-  await sendMail(userEmail, subject, text, html);
+  await sendEmail(userEmail, subject, text, html);
 }
 
 module.exports = {

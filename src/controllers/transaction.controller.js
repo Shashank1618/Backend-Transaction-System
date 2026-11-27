@@ -108,53 +108,71 @@ async function createTransaction(req, res){
         })
     }
 
+    let transaction;
+    try{
+        
     /**
      * 5. Create Transaction
      */
 
     //We want that either all steps from 5 to 8 completed or none of them execute (if there is any error in any step whole action will be revert back to maintain credibility). So we have a very beautiful concept in this called session
-    const session = await mongoose.startSession()
-    session.startTransaction()
+        const session = await mongoose.startSession()
+        session.startTransaction()
 
-    const transaction = await transactionModel.create({
-        fromAccount,
-        toAccount,
-        amount,
-        idempotencyKey,
-        status:"PENDING"
-    },{session})
+        transaction = ( await transactionModel.create([{
+            fromAccount,
+            toAccount,
+            amount,
+            idempotencyKey,
+            status:"PENDING"
+        }], {session}))[0]
 
-    const debitLedgerEntry = await ledgerModel.create({
-        account:fromAccount,
-        amount:amount,
-        transaction:transactio._id,
-        type:"DEBIT"
-    },{session})
-
-    const creditLedgerEntry = await ledgerModel.create({
-        account: toAccount,
-        amount:amount,
-        type:"CREDIT",
-        transaction:transaction_.id
-    },{session})
+        const debitLedgerEntry = await ledgerModel.create([{
+            account:fromAccount,
+            amount:amount,
 
 
-    transaction.status == "COMPLETED"
-    await transaction.save({session})
+            transaction:transaction._id,
+            type:"DEBIT"
+        }],{session})
+        console.log(debitLedgerEntry)
 
-    await session.commitTransaction()
-    session.endSession();
+        await (() => {
+                return new Promise((resolve) => setTimeout(resolve, 15 * 1000));
+            })()
 
+        const creditLedgerEntry = await ledgerModel.create([{
+            account: toAccount,
+            amount:amount,
+            type:"CREDIT",
+            transaction:transaction._id
+        }],{session})
+
+        await transactionModel.findOneAndUpdate(
+            { _id: transaction._id },
+            { status: "COMPLETED" },
+            { session }
+        )
+        
+        await session.commitTransaction()
+        session.endSession();
+
+    }catch(err){
+        res.status(400).json({
+            message:"Transaction is Pending, due to some issue, please retry after sometime."
+        })
+    }
 
     /**
      * 10. Send Email Notification
      */
 
-    await emailService.sendTransactionEmail(req.user.email, req.user.name, amount, toAccount);
-        return res.status(200).json({
-            message:"Transaction completed successfully",
-            transaction:transaction
-        })
+    await emailService.sendTransactionEmail(req.user.email, req.user.name, amount, toAccount)
+    
+    return res.status(200).json({
+        message:"Transaction completed successfully",
+        transaction:transaction
+    })
     
 
 }
