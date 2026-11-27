@@ -1,5 +1,5 @@
 const mongoose = require("mongoose")
-const ledgerModel = require("./ledgerModel")   //to find the balance in the sender's account
+const ledgerModel = require("./ledger.model")   //to find the balance in the sender's account
 
 const accountSchema = new mongoose.Schema({
     user:{
@@ -49,7 +49,7 @@ accountSchema.methods.getBalance = async function(){
                     $sum:{
                         $cond:[
                             {$eq:["$type","CREDIT"]},
-                            "aomunt",
+                            "amount",
                             0
                         ]
                     }
@@ -66,6 +66,7 @@ accountSchema.methods.getBalance = async function(){
     if(balanceData.length == 0){
         return 0
     }
+    console.log(balanceData)
     return balanceData[0].balance
 }
 

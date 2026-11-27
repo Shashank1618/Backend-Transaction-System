@@ -51,9 +51,28 @@ async function sendRegistrationEmail(userEmail, name){
 }
 
 async function sendTransactionEmail(userEmail,name,amount, toAccount){
-  
+  console.log("Transaction Email Sent");
+  const subject = "Transaction Successful!";
+  const text = `Hello ${name},\n\n Your transaction of $${amount} to account ${toAccount} was successful`;
+  const html = `<p> Hello ${name}, </p><p>Your transaction of $${amount} to account ${toAccount} was successful`; 
+
+
+  await sendMail(userEmail, subject, text, html);
+}
+
+
+async function sendTransactionFailureEmail(userEmail,name,amount, toAccount){
+  console.log("Transaction Email Failed");
+  const subject = "Transaction Failed!";
+  const text = `Hello ${name},\n\nWe regret to inform you that your transaction of $${amount} to account ${toAccount} was failed`;
+  const html = `<p> Hello ${name}, </p><p>We regret to inform you that your transaction of $${amount} to account ${toAccount} was failed`; 
+
+
+  await sendMail(userEmail, subject, text, html);
 }
 
 module.exports = {
-    sendRegistrationEmail
+    sendRegistrationEmail,
+    sendTransactionFailureEmail,
+    sendTransactionEmail
 };

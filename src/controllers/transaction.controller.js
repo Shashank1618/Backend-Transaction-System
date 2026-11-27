@@ -2,7 +2,8 @@ const transactionModel = require("../models/transaction.model");
 const ledgerModel = require("../models/ledger.model");
 const emailService = require("../services/email.services");
 const accountModel = require("../models/account.model");
-
+const userModel = require("../models/user.models");
+const mongoose = require("mongoose");
 /**
  * - Create a new transaction
  * The 10 step TRANSFER FLOW:
@@ -25,8 +26,9 @@ async function createTransaction(req, res){
      * 1. Validate Request
      */
     const {fromAccount, toAccount, amount, idempotencyKey} = req.body
+    
 
-    if(!fromAccount || !toAccount || amount || !idempotencyKey){
+    if(!fromAccount || !toAccount || !amount || !idempotencyKey){
         return res.status(401).json({
             message:"FromAccount, ToAccount, Amount and IdempotencyKey is required to proceed further."
         })
@@ -51,7 +53,7 @@ async function createTransaction(req, res){
      * 2. Validate Idempotency Key
      */
 
-    const isTransactionAlreadyExists = accountModel.findOne({
+    const isTransactionAlreadyExists = await accountModel.findOne({
         idempotencyKey:idempotencyKey
     })
 
@@ -141,6 +143,93 @@ async function createTransaction(req, res){
     await transaction.save({session})
 
     await session.commitTransaction()
+    session.endSession();
+
+
+    /**
+     * 10. Send Email Notification
+     */
+
+    await emailService.sendTransactionEmail(req.user.email, req.user.name, amount, toAccount);
+        return res.status(200).json({
+            message:"Transaction completed successfully",
+            transaction:transaction
+        })
+    
+
+}
+
+
+async function createInitialFundsTransaction(req, res){
+    const {toAccount, idempotencyKey, amount} = req.body
+
+    if(!toAccount || !idempotencyKey || !amount){
+        return res.status(400).json({
+            message:"toAccount, idempotencyKey or amount is needed to proceed further."
+        })
+    }
+
+    const toUserAccount = await accountModel.findOne({
+        _id:toAccount,
+    })
+
+    if(!toUserAccount){
+        return res.status(400).json({
+            message:"User not Found"
+        })
+    }
+
+    const fromUserAccount = await accountModel.findOne({
+       
+        user: req.user._id,
+    })
+    if(!fromUserAccount){
+        return res.status(400).json({
+            message: "System user account not found."
+        })
+    }
+
+
+    const session = await mongoose.startSession()
+    session.startTransaction()
+
+    const transaction = new transactionModel({
+        fromAccount:fromUserAccount._id,
+        toAccount,
+        amount,
+        idempotencyKey,
+        status:"PENDING",
+    })
+
+    const debitLedgerEntry = await ledgerModel.create([{
+        account: fromUserAccount,
+        amount: amount,
+        transaction: transaction._id,
+        type:"DEBIT",
+    }],{session})
+
+    const creditLedgerEntry = await ledgerModel.create([{
+        account: toAccount,
+        amount:amount,
+        transaction:transaction._id,
+        type:"CREDIT"
+    }],{session})
+
+    transaction.status = "COMPLETED"
+    await transaction.save({session})
+
+
+    await session.commitTransaction()
     session.endSession()
 
+
+    return res.status(201).json({
+        message:"Initial funds transaction completed successfully",
+        transaction:transaction
+    })
+}
+
+module.exports = {
+    createTransaction,
+    createInitialFundsTransaction
 }

@@ -1,11 +1,11 @@
 const { model } = require("mongoose");
 
-const mongoose = requrie("mongoose")
+const mongoose = require("mongoose")
 
 
 const ledgerSchema = new mongoose.Schema({
     account:{
-        type:mongoose.Schema.Types.ObejctId,
+        type:mongoose.Schema.Types.ObjectId,
         ref:"account",
         required:[true,"Ledger must be associated with the account"],
         index:true,
@@ -49,4 +49,4 @@ ledgerSchema.pre('findOneAndReplace', preventLedgerModification);
 
 const ledgerModel = mongoose.model('ledger', ledgerSchema);
 
-model.exports = ledgerModel;
+module.exports = ledgerModel;
